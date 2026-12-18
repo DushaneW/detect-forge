@@ -37,6 +37,23 @@ def test_eval_show_matches(capsys):
     assert json.loads(event)["CommandLine"].startswith("powershell.exe -nop -w hidden -enc")
 
 
+def test_eval_json(capsys):
+    rule = str(EXAMPLES / "rules" / "powershell_encoded_command.yml")
+    assert main(["eval", rule, *DATA, "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result == {
+        "title": "PowerShell started with an encoded command",
+        "passed": True,
+        "attack": {"total": 3, "matched": 1},
+        "benign": {"total": 4, "false_positives": 0},
+    }
+
+    main(["eval", rule, *DATA, "--json", "--show-matches"])
+    matches = json.loads(capsys.readouterr().out)["matches"]
+    assert len(matches["attack"]) == 1
+    assert matches["benign"] == []
+
+
 def test_eval_failing_rule_exits_1(tmp_path):
     rule = tmp_path / "broad.yml"
     rule.write_text(

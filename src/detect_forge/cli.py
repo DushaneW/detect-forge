@@ -65,6 +65,7 @@ def _parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("eval", parents=[data], help="score an existing rule")
     ev.add_argument("rule", type=Path)
     ev.add_argument("--show-matches", action="store_true", help="print every event the rule matched")
+    ev.add_argument("--json", action="store_true", help="print the result as one JSON object")
 
     fg = sub.add_parser("forge", parents=[data], help="draft a rule and revise it until it passes")
     task = fg.add_mutually_exclusive_group(required=True)
@@ -100,12 +101,28 @@ def _parser() -> argparse.ArgumentParser:
 def _eval(args: argparse.Namespace, attack: Sequence[Event], benign: Sequence[Event]) -> int:
     rule = load_rule(args.rule.read_text(encoding="utf-8"))
     evaluation = evaluate(rule, attack, benign)
+    passed = evaluation.passes(args.max_fp)
+    if args.json:
+        result: dict[str, object] = {
+            "title": rule.title,
+            "passed": passed,
+            "attack": {"total": evaluation.attack_total, "matched": len(evaluation.attack_matches)},
+            "benign": {"total": evaluation.benign_total, "false_positives": len(evaluation.benign_matches)},
+        }
+        if args.show_matches:
+            result["matches"] = {
+                "attack": list(evaluation.attack_matches),
+                "benign": list(evaluation.benign_matches),
+            }
+        print(json.dumps(result, default=str))
+        return 0 if passed else EXIT_FAILED
+
     print(f"{rule.title}: {evaluation.summary()}")
     if args.show_matches:
         for label, events in (("attack", evaluation.attack_matches), ("benign", evaluation.benign_matches)):
             for event in events:
                 print(f"{label}\t{json.dumps(event, sort_keys=True, default=str)}")
-    return 0 if evaluation.passes(args.max_fp) else EXIT_FAILED
+    return 0 if passed else EXIT_FAILED
 
 
 def _forge(args: argparse.Namespace, attack: Sequence[Event], benign: Sequence[Event]) -> int:
