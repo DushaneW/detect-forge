@@ -1,0 +1,4 @@
+{"EventID": 1, "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell.exe -NoProfile -File C:\\Scripts\\backup.ps1", "ParentImage": "C:\\Windows\\System32\\svchost.exe", "User": "NT AUTHORITY\\SYSTEM"}
+{"EventID": 1, "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell.exe -NoLogo -NonInteractive -enc JABQAHIAbwBnAHIAZQBzAHMAUAByAGUAZgBlAHIAZQBuAGMAZQA=", "ParentImage": "C:\\Windows\\CCM\\CcmExec.exe", "User": "NT AUTHORITY\\SYSTEM"}
+{"EventID": 1, "Image": "C:\\Program Files\\Git\\cmd\\git.exe", "CommandLine": "git.exe fetch --prune", "ParentImage": "C:\\Program Files\\Microsoft VS Code\\Code.exe", "User": "LAB\\bob"}
+{"EventID": 1, "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c echo -enc is not powershell", "ParentImage": "C:\\Windows\\explorer.exe", "User": "LAB\\bob"}
