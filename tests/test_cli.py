@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,15 @@ def test_eval_example_rule_passes(capsys):
     code = main(["eval", str(EXAMPLES / "rules" / "powershell_encoded_command.yml"), *DATA])
     assert code == 0
     assert "attack 1/3 matched, benign 0/4 false positives" in capsys.readouterr().out
+
+
+def test_eval_show_matches(capsys):
+    main(["eval", str(EXAMPLES / "rules" / "powershell_encoded_command.yml"), *DATA, "--show-matches"])
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 2
+    label, event = lines[1].split("\t")
+    assert label == "attack"
+    assert json.loads(event)["CommandLine"].startswith("powershell.exe -nop -w hidden -enc")
 
 
 def test_eval_failing_rule_exits_1(tmp_path):

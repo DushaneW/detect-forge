@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -63,6 +64,7 @@ def _parser() -> argparse.ArgumentParser:
 
     ev = sub.add_parser("eval", parents=[data], help="score an existing rule")
     ev.add_argument("rule", type=Path)
+    ev.add_argument("--show-matches", action="store_true", help="print every event the rule matched")
 
     fg = sub.add_parser("forge", parents=[data], help="draft a rule and revise it until it passes")
     task = fg.add_mutually_exclusive_group(required=True)
@@ -99,6 +101,10 @@ def _eval(args: argparse.Namespace, attack: Sequence[Event], benign: Sequence[Ev
     rule = load_rule(args.rule.read_text(encoding="utf-8"))
     evaluation = evaluate(rule, attack, benign)
     print(f"{rule.title}: {evaluation.summary()}")
+    if args.show_matches:
+        for label, events in (("attack", evaluation.attack_matches), ("benign", evaluation.benign_matches)):
+            for event in events:
+                print(f"{label}\t{json.dumps(event, sort_keys=True, default=str)}")
     return 0 if evaluation.passes(args.max_fp) else EXIT_FAILED
 
 
