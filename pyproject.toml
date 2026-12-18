@@ -17,7 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 anthropic = ["anthropic>=2.14"]
-dev = ["pytest>=8", "anthropic>=2.14", "ruff>=0.16", "mypy>=2", "types-PyYAML"]
+dev = ["pytest>=8", "anthropic>=2.14", "ruff>=0.16", "mypy>=2", "types-PyYAML", "types-regex"]
 
 [project.scripts]
 detect-forge = "detect_forge.cli:main"
