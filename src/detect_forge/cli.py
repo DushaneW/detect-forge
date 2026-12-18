@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from .evaluate import evaluate
@@ -29,12 +30,25 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_ERROR
 
 
+def _int_at_least(minimum: int) -> Callable[[str], int]:
+    def parse(text: str) -> int:
+        try:
+            value = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"not an integer: {text!r}") from None
+        if value < minimum:
+            raise argparse.ArgumentTypeError(f"must be at least {minimum}")
+        return value
+
+    return parse
+
+
 def _parser() -> argparse.ArgumentParser:
     data = argparse.ArgumentParser(add_help=False)
     data.add_argument("--attack", type=Path, required=True, help="JSONL events recorded while the technique ran")
     data.add_argument("--benign", type=Path, required=True, help="JSONL events from normal activity")
     data.add_argument("--unwrap", metavar="PATH", help="nested object to lift to the top level, e.g. winlog.event_data")
-    data.add_argument("--max-fp", type=int, default=0, help="false positives allowed on the benign set (default: 0)")
+    data.add_argument("--max-fp", type=_int_at_least(0), default=0, help="false positives allowed on the benign set (default: 0)")
 
     parser = argparse.ArgumentParser(prog="detect-forge", description="Write Sigma rules with an LLM and test them on telemetry.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -47,7 +61,7 @@ def _parser() -> argparse.ArgumentParser:
     task.add_argument("--task", help="what to detect: technique, procedure or threat intel excerpt")
     task.add_argument("--task-file", type=Path)
     fg.add_argument("-o", "--output", type=Path, required=True, help="where to write the rule")
-    fg.add_argument("--max-iterations", type=int, default=5)
+    fg.add_argument("--max-iterations", type=_int_at_least(1), default=5)
     fg.add_argument("--holdout-attack", type=Path, help="attack recording the loop never sees, checked once at the end")
     fg.add_argument("--holdout-benign", type=Path, help="benign events the loop never sees, checked once at the end")
 

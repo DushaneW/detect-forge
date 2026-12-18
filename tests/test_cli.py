@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from detect_forge import cli
 from detect_forge.cli import main
 from detect_forge.llm import RuleDraft
@@ -56,6 +58,17 @@ def test_forge_writes_rule_and_checks_holdout(tmp_path, monkeypatch, capsys):
 
     assert main([*args, "--holdout-benign", str(holdout)]) == 1
     assert "holdout: attack 0/0 matched, benign 1/1 false positives (failed)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("flag", "value", "message"),
+    [("--max-iterations", "0", "at least 1"), ("--max-fp", "-1", "at least 0"), ("--max-fp", "x", "not an integer")],
+)
+def test_rejects_bad_numbers(tmp_path, capsys, flag, value, message):
+    with pytest.raises(SystemExit) as exc:
+        main(["forge", "--task", "x", "-o", str(tmp_path / "r.yml"), *DATA, flag, value])
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
 
 
 def test_forge_needs_model_settings_for_openai_compatible(tmp_path, capsys):
