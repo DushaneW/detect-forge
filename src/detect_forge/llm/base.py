@@ -33,11 +33,14 @@ Sigma rule (never a fragment or a diff), and "rationale", two or three
 sentences on why the rule catches the technique.
 """
 
-DRAFT_SCHEMA = {
+DRAFT_SCHEMA: dict[str, object] = {
     "type": "object",
     "properties": {
         "rule_yaml": {"type": "string", "description": "The complete Sigma rule as YAML."},
-        "rationale": {"type": "string", "description": "Why the rule detects the technique, in two or three sentences."},
+        "rationale": {
+            "type": "string",
+            "description": "Why the rule detects the technique, in two or three sentences.",
+        },
     },
     "required": ["rule_yaml", "rationale"],
     "additionalProperties": False,

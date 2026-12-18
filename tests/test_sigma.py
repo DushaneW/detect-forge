@@ -42,10 +42,7 @@ def test_plain_value_is_exact_and_case_insensitive():
     ],
 )
 def test_modifiers(spec, value, expected):
-    r = load_rule(
-        "title: t\nlogsource: {}\ndetection:\n"
-        f"  sel:\n    '{spec}': '{value}'\n  condition: sel\n"
-    )
+    r = load_rule(f"title: t\nlogsource: {{}}\ndetection:\n  sel:\n    '{spec}': '{value}'\n  condition: sel\n")
     assert r.matches(POWERSHELL) is expected
 
 

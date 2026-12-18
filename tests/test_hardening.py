@@ -20,7 +20,8 @@ def test_catastrophic_regex_is_cut_off():
 
 
 def test_regex_timeout_goes_back_to_the_model_as_an_error():
-    attempt = check(RuleDraft(rule_yaml=HEADER + "  condition: sel\n", rationale=""), [{"CommandLine": "a" * 60 + "b"}], [])
+    draft = RuleDraft(rule_yaml=HEADER + "  condition: sel\n", rationale="")
+    attempt = check(draft, [{"CommandLine": "a" * 60 + "b"}], [])
     assert attempt.evaluation is None
     assert "regex took longer" in attempt.error
 

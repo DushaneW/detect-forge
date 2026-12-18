@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from .evaluate import evaluate
 from .events import EventError, load_events
 from .forge import Attempt, forge
 from .llm import PROVIDERS, WriterError, make_writer
-from .sigma import Rule, SigmaError, load_rule
+from .sigma import Event, Rule, SigmaError, load_rule
 
 EXIT_FAILED = 1
 EXIT_ERROR = 2
@@ -48,9 +48,17 @@ def _parser() -> argparse.ArgumentParser:
     data.add_argument("--attack", type=Path, required=True, help="JSONL events recorded while the technique ran")
     data.add_argument("--benign", type=Path, required=True, help="JSONL events from normal activity")
     data.add_argument("--unwrap", metavar="PATH", help="nested object to lift to the top level, e.g. winlog.event_data")
-    data.add_argument("--max-fp", type=_int_at_least(0), default=0, help="false positives allowed on the benign set (default: 0)")
+    data.add_argument(
+        "--max-fp",
+        type=_int_at_least(0),
+        default=0,
+        help="false positives allowed on the benign set (default: 0)",
+    )
 
-    parser = argparse.ArgumentParser(prog="detect-forge", description="Write Sigma rules with an LLM and test them on telemetry.")
+    parser = argparse.ArgumentParser(
+        prog="detect-forge",
+        description="Write Sigma rules with an LLM and test them on telemetry.",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     ev = sub.add_parser("eval", parents=[data], help="score an existing rule")
@@ -68,9 +76,16 @@ def _parser() -> argparse.ArgumentParser:
     model = fg.add_argument_group("model")
     model.add_argument("--provider", choices=PROVIDERS, default="anthropic")
     model.add_argument("--model", help="model name (default for anthropic: claude-opus-5-5)")
-    model.add_argument("--base-url", help="API endpoint, required for openai-compatible, e.g. http://localhost:11434/v1")
+    model.add_argument(
+        "--base-url", help="API endpoint, required for openai-compatible, e.g. http://localhost:11434/v1"
+    )
     model.add_argument("--api-key-env", metavar="NAME", help="environment variable that holds the API key")
-    model.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"], help="anthropic only")
+    model.add_argument(
+        "--effort",
+        default="high",
+        choices=["low", "medium", "high", "xhigh", "max"],
+        help="anthropic only",
+    )
     model.add_argument(
         "--no-structured-output",
         dest="structured_output",
@@ -80,14 +95,14 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _eval(args: argparse.Namespace, attack: list, benign: list) -> int:
+def _eval(args: argparse.Namespace, attack: Sequence[Event], benign: Sequence[Event]) -> int:
     rule = load_rule(args.rule.read_text(encoding="utf-8"))
     evaluation = evaluate(rule, attack, benign)
     print(f"{rule.title}: {evaluation.summary()}")
     return 0 if evaluation.passes(args.max_fp) else EXIT_FAILED
 
 
-def _forge(args: argparse.Namespace, attack: list, benign: list) -> int:
+def _forge(args: argparse.Namespace, attack: Sequence[Event], benign: Sequence[Event]) -> int:
     # Load everything that can fail before spending tokens.
     holdout_attack = load_events(args.holdout_attack, args.unwrap) if args.holdout_attack else None
     holdout_benign = load_events(args.holdout_benign, args.unwrap) if args.holdout_benign else None
@@ -124,7 +139,7 @@ def _forge(args: argparse.Namespace, attack: list, benign: list) -> int:
     return 0 if result.passed and holdout_ok else EXIT_FAILED
 
 
-def _check_holdout(rule: Rule, attack: list | None, benign: list | None, max_fp: int) -> bool:
+def _check_holdout(rule: Rule, attack: Sequence[Event] | None, benign: Sequence[Event] | None, max_fp: int) -> bool:
     if attack is None and benign is None:
         return True
     evaluation = evaluate(rule, attack or [], benign or [])

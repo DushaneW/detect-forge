@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Literal
 
 import anthropic
+from anthropic.types.beta import BetaMessageParam, BetaOutputConfigParam
 
 from .base import DRAFT_SCHEMA, SYSTEM_PROMPT, RuleDraft, WriterError, parse_draft
 
 DEFAULT_MODEL = "claude-opus-5-5"
 
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
+
 
 class AnthropicRuleWriter:
-    def __init__(self, client: anthropic.Anthropic, model: str = DEFAULT_MODEL, effort: str = "high") -> None:
+    def __init__(self, client: anthropic.Anthropic, model: str = DEFAULT_MODEL, effort: Effort = "high") -> None:
         self._client = client
         self._model = model
         self._effort = effort
-        self._messages: list[dict[str, Any]] = []
+        self._messages: list[BetaMessageParam] = []
 
     def start(self, prompt: str) -> RuleDraft:
         self._messages = [{"role": "user", "content": prompt}]
@@ -29,16 +33,17 @@ class AnthropicRuleWriter:
         return self._ask()
 
     def _ask(self) -> RuleDraft:
+        output_config: BetaOutputConfigParam = {
+            "effort": self._effort,
+            "format": {"type": "json_schema", "schema": DRAFT_SCHEMA},
+        }
         try:
             response = self._client.beta.messages.create(
                 model=self._model,
                 max_tokens=16000,
                 system=SYSTEM_PROMPT,
                 messages=self._messages,
-                output_config={
-                    "effort": self._effort,
-                    "format": {"type": "json_schema", "schema": DRAFT_SCHEMA},
-                },
+                output_config=output_config,
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )

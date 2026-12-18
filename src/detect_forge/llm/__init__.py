@@ -48,9 +48,12 @@ def _anthropic_writer(model: str | None, base_url: str | None, api_key: str | No
     try:
         import anthropic
 
-        from .anthropic_writer import DEFAULT_MODEL, AnthropicRuleWriter
+        from .anthropic_writer import DEFAULT_MODEL, EFFORTS, AnthropicRuleWriter
     except ImportError as exc:
         raise WriterError('the anthropic provider needs: pip install "detect-forge[anthropic]"') from exc
+
+    if effort not in EFFORTS:
+        raise WriterError(f"unknown effort {effort!r}, expected one of: {', '.join(EFFORTS)}")
 
     # Without an explicit key the SDK resolves credentials itself
     # (ANTHROPIC_API_KEY, then a profile from `ant auth login`).

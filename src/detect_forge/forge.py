@@ -42,14 +42,15 @@ class ForgeResult:
     @property
     def best(self) -> Attempt | None:
         """The last passing attempt, else the one closest to passing."""
-        scored = [a for a in self.attempts if a.evaluation is not None]
+        scored = [(a, a.evaluation) for a in self.attempts if a.evaluation is not None]
         if not scored:
             return None
         # min() keeps the first of equal keys; reversed() makes later attempts win ties.
-        return min(
+        best, _ = min(
             reversed(scored),
-            key=lambda a: (not a.evaluation.detected, len(a.evaluation.benign_matches)),
+            key=lambda pair: (not pair[1].detected, len(pair[1].benign_matches)),
         )
+        return best
 
 
 def forge(

@@ -103,7 +103,7 @@ def _compile_selection(name: str, body: Any, fields: set[str]) -> Predicate:
     raise SigmaError(f"selection '{name}' must be a mapping, a list of mappings or a list of keywords")
 
 
-def _compile_map(name: str, body: dict, fields: set[str]) -> Predicate:
+def _compile_map(name: str, body: dict[Any, Any], fields: set[str]) -> Predicate:
     if not body:
         raise SigmaError(f"selection '{name}' is empty")
     checks = []
@@ -184,7 +184,7 @@ def _regex_matcher(name: str, text: str) -> Callable[[Any], bool]:
     return match
 
 
-def _compile_keywords(keywords: list) -> Predicate:
+def _compile_keywords(keywords: list[Any]) -> Predicate:
     wildcards = [Wildcard(f"*{_to_text(k)}*", cased=False) for k in keywords]
 
     def check(event: Event) -> bool:
@@ -310,7 +310,7 @@ class _ConditionParser:
     """Recursive descent over: or < and < not < atom."""
 
     def __init__(self, text: str, selections: dict[str, Predicate]) -> None:
-        self._tokens = _TOKEN.findall(text)
+        self._tokens: list[str] = _TOKEN.findall(text)
         self._pos = 0
         self._depth = 0
         self._selections = selections
